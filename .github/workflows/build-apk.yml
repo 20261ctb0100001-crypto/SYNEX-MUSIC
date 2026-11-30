@@ -24,6 +24,17 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Download CC0 offline music
+        run: |
+          mkdir -p app/src/main/res/raw
+          curl --fail --location --retry 3 "https://kaino.dev/api/library/music/acoustic-folk-01/download?format=mp3" -o app/src/main/res/raw/pale_window.mp3
+          curl --fail --location --retry 3 "https://kaino.dev/api/library/music/action-score-01/download?format=mp3" -o app/src/main/res/raw/atomic_atlas.mp3
+          curl --fail --location --retry 3 "https://kaino.dev/api/library/music/afrobeat-01/download?format=mp3" -o app/src/main/res/raw/cosmic_haven.mp3
+          curl --fail --location --retry 3 "https://kaino.dev/api/library/music/action-score-05/download?format=mp3" -o app/src/main/res/raw/shadow_fortress.mp3
+          test -s app/src/main/res/raw/pale_window.mp3
+          test -s app/src/main/res/raw/atomic_atlas.mp3
+          test -s app/src/main/res/raw/cosmic_haven.mp3
+          test -s app/src/main/res/raw/shadow_fortress.mp3
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
