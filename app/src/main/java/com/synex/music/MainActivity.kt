@@ -15,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -372,12 +375,30 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
             }
             Spacer(Modifier.height(24.dp))
             Text("Suas playlists", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Playlist("Minhas Favoritas", "Suas faixas preferidas", playlists)
-            Playlist("Mix MusicasOff", "$count músicas", playlists)
-            Playlist("Para Relaxar", "Sua seleção pessoal", playlists)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HomeCover("MATUÊ", "Minhas\nFavoritas", Color(0xFF7B2CBF), Color(0xFFE85D75), playlists)
+                HomeCover("JOKER", "Mix\nMusicasOff", Color(0xFF174D3B), Color(0xFF8A2BE2), playlists)
+                HomeCover("MC LIVINHO", "Para\nRelaxar", Color(0xFF005F73), Color(0xFFEE9B00), playlists)
+            }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = import, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  Adicionar músicas do celular") }
         }
+    }
+}
+@Composable
+private fun HomeCover(artist: String, playlist: String, start: Color, end: Color, click: () -> Unit) {
+    Column(Modifier.width(142.dp).clickable(onClick = click)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(start, end))).padding(12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(artist, color = Color.White, fontSize = if (artist == "MC LIVINHO") 17.sp else 21.sp,
+                fontWeight = FontWeight.Black, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(playlist.replace("\\n", " "), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 @Composable
