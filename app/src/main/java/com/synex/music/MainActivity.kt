@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SynexMusicScreen(
                 controllerFuture = controllerFuture,
-                onPickAudio = { audioPicker.launch(arrayOf("audio/*")) }
+                onPickAudio = { audioPicker.launch(arrayOf("audio/*", "video/mp4", "video/*")) }
             )
         }
     }
@@ -215,27 +215,29 @@ private fun SynexMusicScreen(
     }
 
     MaterialTheme {
-        Surface(Modifier.fillMaxSize(), color = Color(0xFF090812)) {
+        Surface(Modifier.fillMaxSize(), color = Color(0xFF090909)) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                Text("SYNEX", color = Color(0xFFB58CFF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("MUSIC", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-                Text("Sua música. Offline. Sempre.", color = Color(0xFFB7B2C7), fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("SYNEX", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(" MUSIC", color = Color(0xFF1ED760), fontSize = 25.sp, fontWeight = FontWeight.Black)
+                }
+                Text("Sua música, do seu jeito.", color = Color(0xFFB3B3B3), fontSize = 13.sp)
                 Spacer(Modifier.height(14.dp))
                 Button(onClick = onPickAudio, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Add, contentDescription = null)
-                    Text("  Importar músicas do celular")
+                    Text("  Adicionar músicas e vídeos")
                 }
                 Spacer(Modifier.height(14.dp))
                 Column(
-                    Modifier.fillMaxWidth().background(Color(0xFF191526), RoundedCornerShape(20.dp)).padding(16.dp),
+                    Modifier.fillMaxWidth().background(Color(0xFF181818), RoundedCornerShape(20.dp)).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("TOCANDO AGORA", color = Color(0xFF9C82D7), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("TOCANDO AGORA", color = Color(0xFF1ED760), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
-                    Text("♫", color = Color(0xFFB58CFF), fontSize = 42.sp)
+                    Text("♫", color = Color(0xFF1ED760), fontSize = 42.sp)
                     Text(currentTitle, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("SYNEX MUSIC PLAYER", color = Color(0xFFAAA2BA), fontSize = 9.sp)
+                    Text("TOCANDO DO SEU DISPOSITIVO", color = Color(0xFFB3B3B3), fontSize = 9.sp)
                     if (durationMs > 0f) {
                         Slider(
                             value = positionMs.coerceIn(0f, durationMs),
@@ -245,21 +247,21 @@ private fun SynexMusicScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(formatTime(positionMs.toLong()), color = Color(0xFFAAA2BA), fontSize = 10.sp)
-                            Text(formatTime(durationMs.toLong()), color = Color(0xFFAAA2BA), fontSize = 10.sp)
+                            Text(formatTime(positionMs.toLong()), color = Color(0xFFB3B3B3), fontSize = 10.sp)
+                            Text(formatTime(durationMs.toLong()), color = Color(0xFFB3B3B3), fontSize = 10.sp)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         IconButton(onClick = { controller?.shuffleModeEnabled = !shuffleEnabled; shuffleEnabled = !shuffleEnabled }) {
                             Icon(Icons.Default.Shuffle, contentDescription = "Aleatório",
-                                tint = if (shuffleEnabled) Color(0xFFB58CFF) else Color.White)
+                                tint = if (shuffleEnabled) Color(0xFF1ED760) else Color.White)
                         }
                         IconButton(onClick = { controller?.seekToPreviousMediaItem() }) {
                             Icon(Icons.Default.SkipPrevious, contentDescription = "Anterior", tint = Color.White)
                         }
                         IconButton(onClick = { controller?.let { if (it.isPlaying) it.pause() else it.play() } }) {
                             Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = "Reproduzir ou pausar", tint = Color(0xFFB58CFF))
+                                contentDescription = "Reproduzir ou pausar", tint = Color(0xFF1ED760))
                         }
                         IconButton(onClick = { controller?.seekToNextMediaItem() }) {
                             Icon(Icons.Default.SkipNext, contentDescription = "Próxima", tint = Color.White)
@@ -270,15 +272,15 @@ private fun SynexMusicScreen(
                             repeatEnabled = !repeatEnabled
                         }) {
                             Icon(Icons.Default.Repeat, contentDescription = "Repetir",
-                                tint = if (repeatEnabled) Color(0xFFB58CFF) else Color.White)
+                                tint = if (repeatEnabled) Color(0xFF1ED760) else Color.White)
                         }
                     }
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Biblioteca", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("Sua biblioteca", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
-                    Text("${library.size} faixas", color = Color(0xFFAAA2BA), fontSize = 11.sp)
+                    Text("${library.size} faixas", color = Color(0xFFB3B3B3), fontSize = 11.sp)
                 }
                 OutlinedTextField(
                     value = searchText,
@@ -296,8 +298,8 @@ private fun SynexMusicScreen(
                 )
                 if (visibleSongs.isEmpty()) {
                     Text(
-                        if (library.isEmpty()) "Importe arquivos de áudio para começar." else "Nenhuma música encontrada.",
-                        color = Color(0xFFAAA2BA), modifier = Modifier.padding(top = 12.dp)
+                        if (library.isEmpty()) "Adicione arquivos de áudio ou vídeos MP4 com faixa de áudio para começar." else "Nenhuma música encontrada.",
+                        color = Color(0xFFB3B3B3), modifier = Modifier.padding(top = 12.dp)
                     )
                 } else {
                     LazyColumn(Modifier.weight(1f)) {
@@ -314,12 +316,12 @@ private fun SynexMusicScreen(
                                 }.padding(vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("♫", color = Color(0xFFB58CFF), fontSize = 21.sp)
+                                Text("♫", color = Color(0xFF1ED760), fontSize = 21.sp)
                                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(item.mediaMetadata.title?.toString() ?: "Faixa ${index + 1}",
                                         color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(if (index == currentIndex) "Tocando agora" else "Áudio local",
-                                        color = Color(0xFFAAA2BA), fontSize = 10.sp)
+                                    Text(if (index == currentIndex) "Tocando agora" else "Arquivo no dispositivo",
+                                        color = Color(0xFFB3B3B3), fontSize = 10.sp)
                                 }
                                 IconButton(onClick = {
                                     val updated = favoriteUris.toMutableSet()
@@ -328,7 +330,7 @@ private fun SynexMusicScreen(
                                     prefs.edit().putStringSet("favorite_uris", updated).apply()
                                 }) {
                                     Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = "Favoritar", tint = Color(0xFFB58CFF))
+                                        contentDescription = "Favoritar", tint = Color(0xFF1ED760))
                                 }
                             }
                         }
