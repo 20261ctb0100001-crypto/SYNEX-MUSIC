@@ -274,10 +274,10 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                         Page.PLAYLISTS -> Column(Modifier.fillMaxSize().padding(18.dp)) {
                             Text("Playlists", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(16.dp))
-                            Playlist("♥", "Minhas Favoritas", "${favorites.size} músicas") { page = Page.LIBRARY }
-                            Playlist("♫", "Mix MusicasOff", "${songs.size} músicas") { page = Page.LIBRARY }
-                            Playlist("☾", "Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
-                            Playlist("⚡", "Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
+                            Playlist("Minhas Favoritas", "${favorites.size} músicas") { page = Page.LIBRARY }
+                            Playlist("Mix MusicasOff", "${songs.size} músicas") { page = Page.LIBRARY }
+                            Playlist("Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
+                            Playlist("Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
                         }
                         Page.PLAYER -> FullPlayer(currentItem, songTitle, playing, position, duration, shuffle, repeat,
                             { page = Page.HOME }, { player?.let { if (it.isPlaying) it.pause() else it.play() } },
@@ -374,35 +374,35 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
             Text("Recomendado para você", fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Cover("Sua coleção", "♫", Modifier.weight(1f), library)
-                Cover("Favoritas", "♥", Modifier.weight(1f), playlists)
-                Cover("Playlists", "＋", Modifier.weight(1f), playlists)
+                Cover("Sua coleção", Modifier.weight(1f), library)
+                Cover("Favoritas", Modifier.weight(1f), playlists)
+                Cover("Playlists", Modifier.weight(1f), playlists)
             }
             Spacer(Modifier.height(24.dp))
             Text("Suas playlists", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Playlist("♥", "Minhas Favoritas", "Suas faixas preferidas", playlists)
-            Playlist("♫", "Mix MusicasOff", "$count músicas", playlists)
-            Playlist("☾", "Para Relaxar", "Sua seleção pessoal", playlists)
+            Playlist("Minhas Favoritas", "Suas faixas preferidas", playlists)
+            Playlist("Mix MusicasOff", "$count músicas", playlists)
+            Playlist("Para Relaxar", "Sua seleção pessoal", playlists)
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = import, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  Adicionar músicas do celular") }
         }
     }
 }
 @Composable
-private fun Cover(name: String, symbol: String, modifier: Modifier, click: () -> Unit) {
+private fun Cover(name: String, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(15.dp)).background(panel).clickable(onClick = click).padding(9.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)).background(elevated), contentAlignment = Alignment.Center) {
-            Text(symbol, color = Color(0xFFE5E5E5), fontSize = 34.sp)
+            Icon(Icons.Default.Album, contentDescription = "Capa de $name", tint = Color(0xFFBDBDBD), modifier = Modifier.fillMaxSize(0.62f))
         }
         Spacer(Modifier.height(8.dp))
         Text(name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable
-private fun Playlist(symbol: String, name: String, subtitle: String, click: () -> Unit) {
+private fun Playlist(name: String, subtitle: String, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(elevated), contentAlignment = Alignment.Center) {
-            Text(symbol, color = Color(0xFFE5E5E5), fontSize = 26.sp)
+            Icon(Icons.Default.Album, contentDescription = "Capa da playlist $name", tint = Color(0xFFBDBDBD), modifier = Modifier.size(30.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(name, fontWeight = FontWeight.SemiBold)
