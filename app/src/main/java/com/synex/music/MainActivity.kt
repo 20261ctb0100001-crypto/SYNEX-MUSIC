@@ -371,14 +371,6 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
                 Text("$count músicas na biblioteca", color = muted, fontSize = 12.sp)
             }
             Spacer(Modifier.height(24.dp))
-            Text("Recomendado para você", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Cover("Sua coleção", Modifier.weight(1f), library)
-                Cover("Favoritas", Modifier.weight(1f), playlists)
-                Cover("Playlists", Modifier.weight(1f), playlists)
-            }
-            Spacer(Modifier.height(24.dp))
             Text("Suas playlists", fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Playlist("Minhas Favoritas", "Suas faixas preferidas", playlists)
             Playlist("Mix MusicasOff", "$count músicas", playlists)
@@ -386,16 +378,6 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = import, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  Adicionar músicas do celular") }
         }
-    }
-}
-@Composable
-private fun Cover(name: String, modifier: Modifier, click: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(15.dp)).background(panel).clickable(onClick = click).padding(9.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)).background(elevated), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Album, contentDescription = "Capa de $name", tint = Color(0xFFBDBDBD), modifier = Modifier.fillMaxSize(0.62f))
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable
