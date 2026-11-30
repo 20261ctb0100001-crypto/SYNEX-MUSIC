@@ -7,6 +7,9 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +33,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -183,7 +187,7 @@ private fun toItem(context: Context, uri: Uri): MediaItem {
         .build()
     return MediaItem.Builder().setUri(uri).setMediaMetadata(metadata).build()
 }
-private enum class Page { HOME, SEARCH, LIBRARY, PLAYLISTS, PLAYER }
+private enum class Page { HOME, SEARCH, LIBRARY, PLAYLISTS, COMMUNITY, PLAYER }
 
 @Composable
 private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> Unit, importFolder: () -> Unit) {
@@ -279,6 +283,31 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                             Playlist("Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
                             Playlist("Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
                         }
+                        Page.COMMUNITY -> Column(Modifier.fillMaxSize()) {
+                            Row(Modifier.fillMaxWidth().background(panel).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Biblioteca compartilhada", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                TextButton(onClick = { page = Page.HOME }) { Text("Voltar") }
+                            }
+                            AndroidView(
+                                modifier = Modifier.fillMaxSize(),
+                                factory = { ctx ->
+                                    WebView(ctx).apply {
+                                        settings.javaScriptEnabled = true
+                                        settings.domStorageEnabled = true
+                                        settings.mediaPlaybackRequiresUserGesture = true
+                                        webChromeClient = WebChromeClient()
+                                        webViewClient = WebViewClient()
+                                        loadUrl("https://synex-sync-core.base44.app/musicas")
+                                    }
+                                },
+                                update = { view ->
+                                    if (view.url != "https://synex-sync-core.base44.app/musicas") {
+                                        view.loadUrl("https://synex-sync-core.base44.app/musicas")
+                                    }
+                                }
+                            )
+                        }
                         Page.PLAYER -> FullPlayer(currentItem, songTitle, playing, position, duration, shuffle, repeat,
                             { page = Page.HOME }, { player?.let { if (it.isPlaying) it.pause() else it.play() } },
                             { player?.seekToPreviousMediaItem() }, { player?.seekToNextMediaItem() },
@@ -295,7 +324,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                     }
                 }
                 NavigationBar(containerColor = Color(0xFF202020)) {
-                    listOf(Triple(Page.HOME, "Início", Icons.Default.Home), Triple(Page.SEARCH, "Buscar", Icons.Default.Search), Triple(Page.LIBRARY, "Biblioteca", Icons.Default.LibraryMusic), Triple(Page.PLAYLISTS, "Playlists", Icons.Default.QueueMusic)).forEach { (p, label, icon) ->
+                    listOf(Triple(Page.HOME, "Início", Icons.Default.Home), Triple(Page.SEARCH, "Buscar", Icons.Default.Search), Triple(Page.LIBRARY, "Biblioteca", Icons.Default.LibraryMusic), Triple(Page.PLAYLISTS, "Playlists", Icons.Default.QueueMusic), Triple(Page.COMMUNITY, "Online", Icons.Default.Public)).forEach { (p, label, icon) ->
                         NavigationBarItem(selected = page == p, onClick = { page = p }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = 10.sp) })
                     }
                 }
