@@ -382,9 +382,15 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
 }
 @Composable
 private fun Playlist(name: String, subtitle: String, click: () -> Unit) {
+    val (coverIcon, coverTint, coverBackground) = when (name) {
+        "Minhas Favoritas" -> Triple(Icons.Default.Favorite, Color(0xFFFF91A8), Color(0xFF38252D))
+        "Mix MusicasOff" -> Triple(Icons.Default.GraphicEq, Color(0xFFC5A6FF), Color(0xFF30263F))
+        "Para Relaxar" -> Triple(Icons.Default.MusicNote, Color(0xFF8CCFE8), Color(0xFF233541))
+        else -> Triple(Icons.Default.QueueMusic, Color(0xFFFFC987), Color(0xFF3A3024))
+    }
     Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(elevated), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Album, contentDescription = "Capa da playlist $name", tint = Color(0xFFBDBDBD), modifier = Modifier.size(30.dp))
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(15.dp)).background(coverBackground), contentAlignment = Alignment.Center) {
+            Icon(coverIcon, contentDescription = "Capa da playlist $name", tint = coverTint, modifier = Modifier.size(29.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(name, fontWeight = FontWeight.SemiBold)
