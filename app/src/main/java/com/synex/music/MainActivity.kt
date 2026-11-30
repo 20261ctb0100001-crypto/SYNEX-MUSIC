@@ -2,6 +2,7 @@ package com.synex.music
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -9,6 +10,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,23 +50,105 @@ private val elevated = Color(0xFF303030)
 
 class MainActivity : ComponentActivity() {
     private var future: ListenableFuture<MediaController>? = null
+
     private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        addUrisToLibrary(uris)
+    }
+
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
+        if (treeUri != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val files = DocumentFile.fromTreeUri(this, treeUri)?.let { collectAudioFiles(it) }.orEmpty()
+            addUrisToLibrary(files)
+        }
+    }
+
+    private fun collectAudioFiles(folder: DocumentFile): List<Uri> {
+        val found = mutableListOf<Uri>()
+        folder.listFiles().forEach { file ->
+            if (file.isDirectory) {
+                found.addAll(collectAudioFiles(file))
+            } else if (file.isFile && (file.type?.startsWith("audio/") == true || file.type?.startsWith("video/") == true)) {
+                found.add(file.uri)
+            }
+        }
+        return found
+    }
+
+    private fun addUrisToLibrary(uris: List<Uri>) {
+        if (uris.isEmpty()) return
         val prefs = getSharedPreferences("synex_music", MODE_PRIVATE)
         val old = prefs.getString("library_uris", "").orEmpty().split("\n").filter { it.isNotBlank() }
         prefs.edit().putString("library_uris", (old + uris.map { it.toString() }).distinct().joinToString("\n")).apply()
-        val c = future?.let { if (it.isDone && !it.isCancelled) runCatching { it.get() }.getOrNull() else null }
-        uris.forEach { uri ->
-            runCatching { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            val exists = c?.let { player -> (0 until player.mediaItemCount).any { player.getMediaItemAt(it).localConfiguration?.uri == uri } } ?: false
-            if (!exists) c?.addMediaItem(toItem(this, uri))
-        }
-        if ((c?.mediaItemCount ?: 0) > 0) { c?.prepare(); c?.play() }
+
+        val f = future ?: return
+        f.addListener({
+            runCatching { f.get() }.onSuccess { controller ->
+                uris.distinct().forEach { uri ->
+                    runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    val exists = (0 until controller.mediaItemCount).any {
+                        controller.getMediaItemAt(it).localConfiguration?.uri == uri
+                    }
+                    if (!exists) controller.addMediaItem(toItem(this, uri))
+                }
+                if (controller.mediaItemCount > 0) {
+                    controller.prepare()
+                    controller.play()
+                }
+            }
+        }, { command -> android.os.Handler(android.os.Looper.getMainLooper()).post(command) })
     }
+
+    private fun receiveSharedFiles(incoming: Intent?) {
+        if (incoming == null) return
+        val received = mutableListOf<Uri>()
+        when (incoming.action) {
+            Intent.ACTION_SEND -> {
+                val stream = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    incoming.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+                }
+                stream?.let { received.add(it) }
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val streams = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    incoming.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+                }
+                streams?.let { received.addAll(it) }
+            }
+        }
+        incoming.clipData?.let { clip ->
+            for (index in 0 until clip.itemCount) clip.getItemAt(index).uri?.let { received.add(it) }
+        }
+        addUrisToLibrary(received.distinct())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         future = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
-        setContent { MusicOff(future) { picker.launch(arrayOf("audio/*", "video/mp4", "video/*")) } }
+        receiveSharedFiles(intent)
+        setContent {
+            MusicOff(
+                future,
+                { picker.launch(arrayOf("audio/*", "video/mp4", "video/*")) },
+                { folderPicker.launch(null) }
+            )
+        }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveSharedFiles(intent)
+    }
+
     override fun onDestroy() {
         future?.let { MediaController.releaseFuture(it) }
         future = null
@@ -102,12 +186,13 @@ private fun toItem(context: Context, uri: Uri): MediaItem {
 private enum class Page { HOME, SEARCH, LIBRARY, PLAYLISTS, PLAYER }
 
 @Composable
-private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> Unit) {
+private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> Unit, importFolder: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("synex_music", android.content.Context.MODE_PRIVATE) }
     var player by remember { mutableStateOf<MediaController?>(null) }
     val songs = remember { mutableStateListOf<MediaItem>() }
     var page by remember { mutableStateOf(Page.HOME) }
+    var showImportOptions by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var songTitle by remember { mutableStateOf("Escolha suas músicas") }
     var currentItem by remember { mutableStateOf<MediaItem?>(null) }
@@ -164,7 +249,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
             Column {
                 Box(Modifier.weight(1f)) {
                     when (page) {
-                        Page.HOME -> Home(songs.size, import, { page = Page.PLAYER; player?.play() }, { page = Page.LIBRARY }, { page = Page.PLAYLISTS })
+                        Page.HOME -> Home(songs.size, { showImportOptions = true }, { page = Page.PLAYER; player?.play() }, { page = Page.LIBRARY }, { page = Page.PLAYLISTS })
                         Page.SEARCH -> Column(Modifier.fillMaxSize().padding(18.dp)) {
                             Text("Buscar", fontSize = 29.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(12.dp))
@@ -176,12 +261,12 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Biblioteca", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
-                                IconButton(onClick = import) { Icon(Icons.Default.Add, "Importar", tint = purple) }
+                                IconButton(onClick = { showImportOptions = true }) { Icon(Icons.Default.Add, "Importar", tint = purple) }
                             }
                             Text("${songs.size} músicas", color = muted)
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AssistChip(onClick = import, label = { Text("Músicas") })
+                                AssistChip(onClick = { showImportOptions = true }, label = { Text("Adicionar músicas") })
                                 AssistChip(onClick = { page = Page.PLAYLISTS }, label = { Text("Playlists") })
                             }
                             SongList(songs, favorites, { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
@@ -214,6 +299,35 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                         NavigationBarItem(selected = page == p, onClick = { page = p }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = 10.sp) })
                     }
                 }
+            }
+            if (showImportOptions) {
+                AlertDialog(
+                    onDismissRequest = { showImportOptions = false },
+                    title = { Text("Adicionar músicas") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Escolha como deseja importar suas músicas.")
+                            Text("• Compartilhamento: em outro app, toque em Compartilhar e escolha MusicasOff.")
+                            Text("• Bluetooth: receba e salve os arquivos no celular; depois selecione a pasta recebida.")
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showImportOptions = false
+                            import()
+                        }) { Text("Selecionar várias") }
+                    },
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = {
+                                showImportOptions = false
+                                importFolder()
+                            }) { Text("Importar pasta") }
+                            TextButton(onClick = { showImportOptions = false }) { Text("Fechar") }
+                        }
+                    },
+                    containerColor = panel
+                )
             }
         }
     }
