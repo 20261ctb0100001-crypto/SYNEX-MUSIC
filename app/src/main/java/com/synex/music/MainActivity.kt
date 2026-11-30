@@ -352,7 +352,7 @@ private fun FullPlayer(item: MediaItem?, title: String, playing: Boolean, positi
                 Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(item?.mediaMetadata?.artist?.toString() ?: "Artista desconhecido", color = muted)
             }
-            Icon(Icons.Default.FavoriteBorder, null, tint = Color(0xFFD34BFF), modifier = Modifier.size(26.dp))
+            Icon(Icons.Default.FavoriteBorder, null, tint = Color(0xFFE5E5E5), modifier = Modifier.size(26.dp))
         }
         Slider(value = if (duration > 0f) position.coerceIn(0f, duration) else 0f, onValueChange = seek, valueRange = 0f..(duration.takeIf { it > 0f } ?: 1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
