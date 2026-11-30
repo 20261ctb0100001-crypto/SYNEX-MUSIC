@@ -178,7 +178,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = import) { Icon(Icons.Default.Add, "Importar", tint = purple) }
                             }
-                            Text("\${songs.size} músicas", color = muted)
+                            Text("${songs.size} músicas", color = muted)
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AssistChip(onClick = import, label = { Text("Músicas") })
@@ -189,8 +189,8 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                         Page.PLAYLISTS -> Column(Modifier.fillMaxSize().padding(18.dp)) {
                             Text("Playlists", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(16.dp))
-                            Playlist("♥", "Minhas Favoritas", "\${favorites.size} músicas") { page = Page.LIBRARY }
-                            Playlist("♫", "Mix MusicasOff", "\${songs.size} músicas") { page = Page.LIBRARY }
+                            Playlist("♥", "Minhas Favoritas", "${favorites.size} músicas") { page = Page.LIBRARY }
+                            Playlist("♫", "Mix MusicasOff", "${songs.size} músicas") { page = Page.LIBRARY }
                             Playlist("☾", "Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
                             Playlist("⚡", "Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
                         }
@@ -254,7 +254,7 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
                 Text("Tudo o que você gosta,\nno seu próprio ritmo.", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = play, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5E5E5), contentColor = Color(0xFF171717))) { Icon(Icons.Default.PlayArrow, null); Text("  Reproduzir agora") }
-                Text("\$count músicas na biblioteca", color = muted, fontSize = 12.sp)
+                Text("$count músicas na biblioteca", color = muted, fontSize = 12.sp)
             }
             Spacer(Modifier.height(24.dp))
             Text("Recomendado para você", fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -267,7 +267,7 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
             Spacer(Modifier.height(24.dp))
             Text("Suas playlists", fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Playlist("♥", "Minhas Favoritas", "Suas faixas preferidas", playlists)
-            Playlist("♫", "Mix MusicasOff", "\$count músicas", playlists)
+            Playlist("♫", "Mix MusicasOff", "$count músicas", playlists)
             Playlist("☾", "Para Relaxar", "Sua seleção pessoal", playlists)
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = import, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  Adicionar músicas do celular") }
