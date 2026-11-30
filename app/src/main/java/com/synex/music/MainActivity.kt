@@ -1,11 +1,15 @@
 package com.synex.music
 
 import android.content.ComponentName
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,7 +24,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -35,10 +40,11 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 
-private val bg = Color(0xFF09060F)
-private val purple = Color(0xFF9B35F5)
-private val muted = Color(0xFFB9AEC5)
-private val panel = Color(0xFF1A1223)
+private val bg = Color(0xFF171717)
+private val purple = Color(0xFFBDBDBD)
+private val muted = Color(0xFF969696)
+private val panel = Color(0xFF242424)
+private val elevated = Color(0xFF303030)
 
 class MainActivity : ComponentActivity() {
     private var future: ListenableFuture<MediaController>? = null
@@ -50,7 +56,7 @@ class MainActivity : ComponentActivity() {
         uris.forEach { uri ->
             runCatching { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             val exists = c?.let { player -> (0 until player.mediaItemCount).any { player.getMediaItemAt(it).localConfiguration?.uri == uri } } ?: false
-            if (!exists) c?.addMediaItem(toItem(uri))
+            if (!exists) c?.addMediaItem(toItem(this, uri))
         }
         if ((c?.mediaItemCount ?: 0) > 0) { c?.prepare(); c?.play() }
     }
@@ -65,9 +71,33 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
-private fun toItem(uri: Uri): MediaItem {
-    val name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.substringAfterLast(':')?.replace('_', ' ') ?: "Música"
-    return MediaItem.Builder().setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(name.ifBlank { "Música" }).build()).build()
+private fun toItem(context: Context, uri: Uri): MediaItem {
+    var title: String? = null
+    var artist: String? = null
+    var album: String? = null
+    var artwork: ByteArray? = null
+    val retriever = MediaMetadataRetriever()
+    try {
+        retriever.setDataSource(context, uri)
+        title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+        artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+        album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+        artwork = retriever.embeddedPicture
+    } catch (_: Exception) {
+        // Alguns formatos não possuem metadados incorporados.
+    } finally {
+        runCatching { retriever.release() }
+    }
+    val fileName = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.substringAfterLast(':')?.replace('_', ' ')
+    val metadata = MediaMetadata.Builder()
+        .setTitle(title?.takeIf { it.isNotBlank() } ?: fileName?.takeIf { it.isNotBlank() } ?: "Música")
+        .setArtist(artist?.takeIf { it.isNotBlank() } ?: "Artista desconhecido")
+        .apply {
+            album?.takeIf { it.isNotBlank() }?.let { setAlbumTitle(it) }
+            artwork?.let { setArtworkData(it, 3) }
+        }
+        .build()
+    return MediaItem.Builder().setUri(uri).setMediaMetadata(metadata).build()
 }
 private enum class Page { HOME, SEARCH, LIBRARY, PLAYLISTS, PLAYER }
 
@@ -80,6 +110,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
     var page by remember { mutableStateOf(Page.HOME) }
     var search by remember { mutableStateOf("") }
     var songTitle by remember { mutableStateOf("Escolha suas músicas") }
+    var currentItem by remember { mutableStateOf<MediaItem?>(null) }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(0f) }
@@ -94,17 +125,18 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                     player = c
                     if (c.mediaItemCount == 0) {
                         val restored = prefs.getString("library_uris", "").orEmpty().split("\n").filter { it.isNotBlank() }.mapNotNull { raw ->
-                            runCatching { val uri = Uri.parse(raw); context.contentResolver.openFileDescriptor(uri, "r")?.close(); toItem(uri) }.getOrNull()
+                            runCatching { val uri = Uri.parse(raw); context.contentResolver.openFileDescriptor(uri, "r")?.close(); toItem(context, uri) }.getOrNull()
                         }
                         if (restored.isNotEmpty()) { c.setMediaItems(restored); c.prepare() }
                     }
                     songs.clear()
                     for (i in 0 until c.mediaItemCount) songs.add(c.getMediaItemAt(i))
                     songTitle = c.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas"
+                    currentItem = c.currentMediaItem
                     playing = c.isPlaying
                     c.addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { songTitle = mediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas" }
+                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { songTitle = mediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas"; currentItem = mediaItem }
                         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
                             songs.clear()
                             for (i in 0 until c.mediaItemCount) songs.add(c.getMediaItemAt(i))
@@ -121,12 +153,13 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                 duration = c.duration.takeIf { it > 0L }?.toFloat() ?: 0f
                 playing = c.isPlaying
                 songTitle = c.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas"
+                currentItem = c.currentMediaItem
             }
             delay(500)
         }
     }
     val filtered = songs.filter { it.mediaMetadata.title?.toString().orEmpty().contains(search, true) }
-    MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFFD35BFF), background = bg, surface = panel)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFFBDBDBD), background = bg, surface = panel)) {
         Surface(Modifier.fillMaxSize(), color = bg) {
             Column {
                 Box(Modifier.weight(1f)) {
@@ -161,7 +194,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                             Playlist("☾", "Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
                             Playlist("⚡", "Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
                         }
-                        Page.PLAYER -> FullPlayer(songTitle, playing, position, duration, shuffle, repeat,
+                        Page.PLAYER -> FullPlayer(currentItem, songTitle, playing, position, duration, shuffle, repeat,
                             { page = Page.HOME }, { player?.let { if (it.isPlaying) it.pause() else it.play() } },
                             { player?.seekToPreviousMediaItem() }, { player?.seekToNextMediaItem() },
                             { shuffle = !shuffle; player?.shuffleModeEnabled = shuffle },
@@ -170,13 +203,13 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                     }
                 }
                 if (page != Page.PLAYER && songs.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A1838)).clickable { page = Page.PLAYER }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.GraphicEq, null, tint = purple, modifier = Modifier.size(32.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(panel).clickable { page = Page.PLAYER }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(currentItem, Modifier.size(42.dp))
                         Text(songTitle, Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null) }
                     }
                 }
-                NavigationBar(containerColor = Color(0xFF110B18)) {
+                NavigationBar(containerColor = Color(0xFF202020)) {
                     listOf(Triple(Page.HOME, "Início", Icons.Default.Home), Triple(Page.SEARCH, "Buscar", Icons.Default.Search), Triple(Page.LIBRARY, "Biblioteca", Icons.Default.LibraryMusic), Triple(Page.PLAYLISTS, "Playlists", Icons.Default.QueueMusic)).forEach { (p, label, icon) ->
                         NavigationBarItem(selected = page == p, onClick = { page = p }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = 10.sp) })
                     }
@@ -197,10 +230,9 @@ private fun playSong(song: MediaItem, songs: List<MediaItem>, player: MediaContr
 @Composable
 private fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Default.GraphicEq, null, tint = purple, modifier = Modifier.size(32.dp))
+        Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(6.dp))
-        Text("Musicas", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        Text("Off", color = purple, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("MusicasOff", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable
@@ -216,12 +248,12 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
             Text("Boa noite!", fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
             Text("Sua trilha sonora, sempre com você.", color = muted, fontSize = 15.sp)
             Spacer(Modifier.height(20.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(Color(0xFF641D91), Color(0xFF28143A), bg))).padding(20.dp)) {
-                Text("SUA MÚSICA. OFFLINE.", color = Color(0xFFE7C9FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(elevated).padding(20.dp)) {
+                Text("SUA MÚSICA. OFFLINE.", color = Color(0xFFBDBDBD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
                 Text("Tudo o que você gosta,\nno seu próprio ritmo.", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = play, colors = ButtonDefaults.buttonColors(containerColor = purple)) { Icon(Icons.Default.PlayArrow, null); Text("  Reproduzir agora") }
+                Button(onClick = play, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5E5E5), contentColor = Color(0xFF171717))) { Icon(Icons.Default.PlayArrow, null); Text("  Reproduzir agora") }
                 Text("\$count músicas na biblioteca", color = muted, fontSize = 12.sp)
             }
             Spacer(Modifier.height(24.dp))
@@ -245,8 +277,8 @@ private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -
 @Composable
 private fun Cover(name: String, symbol: String, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(15.dp)).background(panel).clickable(onClick = click).padding(9.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)).background(Brush.linearGradient(listOf(Color(0xFF7620B3), Color(0xFF21102F)))), contentAlignment = Alignment.Center) {
-            Text(symbol, color = Color(0xFFE6C5FF), fontSize = 34.sp)
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)).background(elevated), contentAlignment = Alignment.Center) {
+            Text(symbol, color = Color(0xFFE5E5E5), fontSize = 34.sp)
         }
         Spacer(Modifier.height(8.dp))
         Text(name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -255,8 +287,8 @@ private fun Cover(name: String, symbol: String, modifier: Modifier, click: () ->
 @Composable
 private fun Playlist(symbol: String, name: String, subtitle: String, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF321348)), contentAlignment = Alignment.Center) {
-            Text(symbol, color = Color(0xFFDDAAFF), fontSize = 26.sp)
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(elevated), contentAlignment = Alignment.Center) {
+            Text(symbol, color = Color(0xFFE5E5E5), fontSize = 26.sp)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(name, fontWeight = FontWeight.SemiBold)
@@ -265,6 +297,23 @@ private fun Playlist(symbol: String, name: String, subtitle: String, click: () -
         Icon(Icons.Default.ChevronRight, null, tint = muted)
     }
 }
+
+@Composable
+private fun Artwork(item: MediaItem?, modifier: Modifier = Modifier) {
+    val bytes = item?.mediaMetadata?.artworkData
+    val bitmap = remember(bytes) {
+        bytes?.let { data -> runCatching { BitmapFactory.decodeByteArray(data, 0, data.size)?.asImageBitmap() }.getOrNull() }
+    }
+    if (bitmap != null) {
+        Image(bitmap = bitmap, contentDescription = item?.mediaMetadata?.title?.toString() ?: "Capa do álbum",
+            modifier = modifier.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+    } else {
+        Box(modifier.clip(RoundedCornerShape(12.dp)).background(elevated), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color(0xFFBDBDBD), modifier = Modifier.size(30.dp))
+        }
+    }
+}
+
 @Composable
 private fun SongList(songs: List<MediaItem>, favorites: Set<String>, favorite: (String) -> Unit, select: (MediaItem) -> Unit) {
     if (songs.isEmpty()) {
@@ -273,23 +322,23 @@ private fun SongList(songs: List<MediaItem>, favorites: Set<String>, favorite: (
         itemsIndexed(songs) { index, song ->
             val uri = song.localConfiguration?.uri?.toString().orEmpty()
             Row(Modifier.fillMaxWidth().clickable { select(song) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF7021A5), Color(0xFF21102F)))), contentAlignment = Alignment.Center) {
-                    Text("♫", color = Color(0xFFE6C5FF), fontSize = 23.sp)
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF555555), Color(0xFF303030)))), contentAlignment = Alignment.Center) {
+                    Text("♫", color = Color(0xFFF5F5F5), fontSize = 23.sp)
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(song.mediaMetadata.title?.toString() ?: "Faixa \${index + 1}", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Arquivo do dispositivo", color = muted, fontSize = 11.sp)
                 }
                 IconButton(onClick = { favorite(uri) }) {
-                    Icon(if (favorites.contains(uri)) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favoritar", tint = if (favorites.contains(uri)) Color(0xFFD34BFF) else muted)
+                    Icon(if (favorites.contains(uri)) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favoritar", tint = if (favorites.contains(uri)) Color(0xFFE5E5E5) else muted)
                 }
             }
-            HorizontalDivider(color = Color(0xFF281C32))
+            HorizontalDivider(color = Color(0xFF353535))
         }
     }
 }
 @Composable
-private fun FullPlayer(title: String, playing: Boolean, position: Float, duration: Float, shuffle: Boolean, repeat: Boolean,
+private fun FullPlayer(item: MediaItem?, title: String, playing: Boolean, position: Float, duration: Float, shuffle: Boolean, repeat: Boolean,
     back: () -> Unit, toggle: () -> Unit, previous: () -> Unit, next: () -> Unit, shuffleClick: () -> Unit, repeatClick: () -> Unit, seek: (Float) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -298,14 +347,12 @@ private fun FullPlayer(title: String, playing: Boolean, position: Float, duratio
             IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, null) }
         }
         Spacer(Modifier.weight(1f))
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(25.dp)).background(Brush.linearGradient(listOf(Color(0xFF7920B8), Color(0xFF1D0B2D), bg))), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.GraphicEq, null, tint = Color(0xFFE6C5FF), modifier = Modifier.size(115.dp))
-        }
+        Artwork(item, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(26.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Música do seu dispositivo", color = muted)
+                Text(item?.mediaMetadata?.artist?.toString() ?: "Artista desconhecido", color = muted)
             }
             Icon(Icons.Default.FavoriteBorder, null, tint = Color(0xFFD34BFF), modifier = Modifier.size(26.dp))
         }
@@ -317,7 +364,7 @@ private fun FullPlayer(title: String, playing: Boolean, position: Float, duratio
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = shuffleClick) { Icon(Icons.Default.Shuffle, null, tint = if (shuffle) purple else muted) }
             IconButton(onClick = previous) { Icon(Icons.Default.SkipPrevious, null, modifier = Modifier.size(34.dp)) }
-            IconButton(onClick = toggle, modifier = Modifier.size(68.dp).background(purple, CircleShape)) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Reproduzir", modifier = Modifier.size(38.dp)) }
+            IconButton(onClick = toggle, modifier = Modifier.size(68.dp).background(Color(0xFFE5E5E5), CircleShape)) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Reproduzir", modifier = Modifier.size(38.dp)) }
             IconButton(onClick = next) { Icon(Icons.Default.SkipNext, null, modifier = Modifier.size(34.dp)) }
             IconButton(onClick = repeatClick) { Icon(Icons.Default.Repeat, null, tint = if (repeat) purple else muted) }
         }
