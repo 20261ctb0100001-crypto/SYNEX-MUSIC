@@ -322,12 +322,10 @@ private fun SongList(songs: List<MediaItem>, favorites: Set<String>, favorite: (
         itemsIndexed(songs) { index, song ->
             val uri = song.localConfiguration?.uri?.toString().orEmpty()
             Row(Modifier.fillMaxWidth().clickable { select(song) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF555555), Color(0xFF303030)))), contentAlignment = Alignment.Center) {
-                    Text("♫", color = Color(0xFFF5F5F5), fontSize = 23.sp)
-                }
+                Artwork(song, Modifier.size(48.dp))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(song.mediaMetadata.title?.toString() ?: "Faixa \${index + 1}", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Arquivo do dispositivo", color = muted, fontSize = 11.sp)
+                    Text(song.mediaMetadata.title?.toString() ?: ("Música " + (index + 1)), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(song.mediaMetadata.artist?.toString() ?: "Artista desconhecido", color = muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { favorite(uri) }) {
                     Icon(if (favorites.contains(uri)) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favoritar", tint = if (favorites.contains(uri)) Color(0xFFE5E5E5) else muted)
