@@ -186,11 +186,6 @@ private fun toItem(context: Context, uri: Uri): MediaItem {
         .build()
     return MediaItem.Builder().setUri(uri).setMediaMetadata(metadata).build()
 }
-private fun bundledItem(context: Context, resourceId: Int, title: String): MediaItem {
-    val uri = Uri.parse("android.resource://${context.packageName}/$resourceId")
-    val metadata = MediaMetadata.Builder().setTitle(title).setArtist("Kainotomic · CC0").build()
-    return MediaItem.Builder().setUri(uri).setMediaMetadata(metadata).build()
-}
 private enum class Page { HOME, SEARCH, LIBRARY, PLAYLISTS, PLAYER }
 
 @Composable
@@ -221,17 +216,6 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                             runCatching { val uri = Uri.parse(raw); context.contentResolver.openFileDescriptor(uri, "r")?.close(); toItem(context, uri) }.getOrNull()
                         }
                         if (restored.isNotEmpty()) c.setMediaItems(restored)
-                    }
-                    val bundled = listOf(
-                        bundledItem(context, R.raw.pale_window, "Pale Window"),
-                        bundledItem(context, R.raw.atomic_atlas, "Atomic Atlas"),
-                        bundledItem(context, R.raw.cosmic_haven, "Cosmic Haven"),
-                        bundledItem(context, R.raw.shadow_fortress, "Shadow Fortress")
-                    )
-                    bundled.forEach { item ->
-                        val uri = item.localConfiguration?.uri
-                        val exists = (0 until c.mediaItemCount).any { c.getMediaItemAt(it).localConfiguration?.uri == uri }
-                        if (!exists) c.addMediaItem(item)
                     }
                     if (c.mediaItemCount > 0) c.prepare()
                     songs.clear()
