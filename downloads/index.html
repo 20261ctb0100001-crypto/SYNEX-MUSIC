@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090914"><meta name="description" content="Biblioteca privada de músicas SYNEX.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+<title>SYNEX MUSIC • Downloads</title>
+</head>
+<body>
+<header class="top"><a class="brand" href="./"><span class="brand-mark">S</span><span>SYNEX <b>MUSIC</b><small>DOWNLOADS</small></span></a><button id="adminToggle" class="ghost">Área do administrador</button></header>
+<main>
+<section class="hero"><p class="eyebrow">SUA BIBLIOTECA MUSICAL</p><h1>Suas músicas.<br><span>Do seu jeito.</span></h1><p class="sub">Encontre, escute e baixe as faixas disponíveis para ouvir offline.</p>
+<div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="Buscar música ou artista…" aria-label="Buscar música ou artista"></div></section>
+<section class="section-head"><div><p class="eyebrow">COLEÇÃO</p><h2>Biblioteca</h2></div><span id="count" class="count">0 faixas</span></section>
+<section id="tracks" class="tracks"><div class="empty">Carregando biblioteca…</div></section>
+<section id="playerPanel" class="player hidden"><img id="playerCover" alt=""><div class="now"><b id="playerTitle">—</b><span id="playerArtist">—</span></div><audio id="audio" controls preload="none"></audio></section>
+<section id="admin" class="admin hidden"><div class="section-head"><div><p class="eyebrow">GERENCIAMENTO</p><h2>Adicionar faixa</h2></div><button id="closeAdmin" class="ghost">Fechar</button></div>
+<p class="notice">Adicione apenas arquivos que você tem direito de disponibilizar. Para que seu amigo veja as novas faixas, exporte o catálogo e atualize <code>catalog.json</code> no GitHub.</p>
+<form id="trackForm"><label>Nome da música<input name="title" required maxlength="100" placeholder="Ex.: Minha música"></label><label>Artista<input name="artist" required maxlength="100" placeholder="Nome do artista"></label><label>URL direta do áudio<input name="audio" type="url" required placeholder="https://…/musica.mp3"></label><label>URL da capa (opcional)<input name="cover" type="url" placeholder="https://…/capa.jpg"></label><button class="primary" type="submit">Adicionar ao catálogo</button></form>
+<div class="admin-actions"><button id="export" class="primary">Exportar catalog.json</button><label class="file-button">Importar catálogo<input id="import" type="file" accept="application/json"></label></div>
+<p class="small">Este painel prepara o catálogo neste navegador. Ele não publica arquivos sozinho nem sincroniza automaticamente entre aparelhos.</p></section>
+</main>
+<footer> SYNEX MUSIC <span>•</span> Feito para ouvir com tranquilidade.</footer>
+<script src="./app.js"></script>
+</body></html>
