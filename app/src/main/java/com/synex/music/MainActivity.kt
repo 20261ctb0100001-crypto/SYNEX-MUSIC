@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val fallbackName = "synex_" + System.currentTimeMillis() + (if (isVideo) ".mp4" else ".mp3")
-        val safeName = sourceName.ifBlank { fallbackName }.replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+        val safeName = sourceName.ifBlank { fallbackName }.replace(Regex("""[\\/:*?"<>|]"""), "_")
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
