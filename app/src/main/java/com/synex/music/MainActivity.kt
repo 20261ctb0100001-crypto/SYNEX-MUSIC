@@ -1,8 +1,14 @@
 package com.synex.music
 
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import android.widget.Toast
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -43,7 +49,11 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.lifecycle.lifecycleScope
 
 private val bg = Color(0xFF171717)
 private val purple = Color(0xFFBDBDBD)
@@ -80,28 +90,121 @@ class MainActivity : ComponentActivity() {
         return found
     }
 
+    /**
+     * Copia o arquivo importado para uma pasta pública do aparelho.
+     * Assim, a música deixa de depender da pasta privada do aplicativo de origem.
+     */
+    private fun copyIntoSynexMusic(sourceUri: Uri): Uri? {
+        val mimeFromSource = contentResolver.getType(sourceUri)
+        val sourceName = queryDisplayName(sourceUri)
+        val extension = sourceName.substringAfterLast('.', "").lowercase()
+        val guessedMime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+        val mime = listOfNotNull(mimeFromSource, guessedMime)
+            .firstOrNull { it.startsWith("audio/") || it.startsWith("video/") }
+            ?: return null
+
+        val isVideo = mime.startsWith("video/")
+        val collection = if (isVideo) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        }
+
+        val fallbackName = "synex_" + System.currentTimeMillis() + (if (isVideo) ".mp4" else ".mp3")
+        val safeName = sourceName.ifBlank { fallbackName }.replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(
+                    MediaStore.MediaColumns.RELATIVE_PATH,
+                    if (isVideo) "Movies/SYNEX-MUSIC" else "Music/SYNEX-MUSIC"
+                )
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+        }
+
+        val destinationUri = contentResolver.insert(collection, values) ?: return null
+        try {
+            val input = contentResolver.openInputStream(sourceUri)
+                ?: throw IllegalStateException("Não foi possível ler o arquivo de origem.")
+            val output = contentResolver.openOutputStream(destinationUri, "w")
+                ?: throw IllegalStateException("Não foi possível salvar a cópia.")
+            input.use { source -> output.use { target -> source.copyTo(target) } }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val ready = ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }
+                contentResolver.update(destinationUri, ready, null, null)
+            }
+            return destinationUri
+        } catch (error: Exception) {
+            runCatching { contentResolver.delete(destinationUri, null, null) }
+            throw error
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        var name = ""
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) name = cursor.getString(index).orEmpty()
+            }
+        }
+        if (name.isBlank()) name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':').orEmpty()
+        return name
+    }
+
     private fun addUrisToLibrary(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        val prefs = getSharedPreferences("synex_music", MODE_PRIVATE)
-        val old = prefs.getString("library_uris", "").orEmpty().split("\n").filter { it.isNotBlank() }
-        prefs.edit().putString("library_uris", (old + uris.map { it.toString() }).distinct().joinToString("\n")).apply()
 
-        val f = future ?: return
-        f.addListener({
-            runCatching { f.get() }.onSuccess { controller ->
-                uris.distinct().forEach { uri ->
-                    runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                    val exists = (0 until controller.mediaItemCount).any {
-                        controller.getMediaItemAt(it).localConfiguration?.uri == uri
-                    }
-                    if (!exists) controller.addMediaItem(toItem(this, uri))
-                }
-                if (controller.mediaItemCount > 0) {
-                    controller.prepare()
-                    controller.play()
+        lifecycleScope.launch {
+            val imported = withContext(Dispatchers.IO) {
+                uris.distinct().mapNotNull { source ->
+                    runCatching { copyIntoSynexMusic(source) }.getOrNull()
                 }
             }
-        }, { command -> android.os.Handler(android.os.Looper.getMainLooper()).post(command) })
+
+            if (imported.isEmpty()) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Não foi possível copiar os arquivos. Confira se são músicas ou vídeos compatíveis.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
+
+            val prefs = getSharedPreferences("synex_music", MODE_PRIVATE)
+            val old = prefs.getString("library_uris", "").orEmpty()
+                .split("\n").filter { it.isNotBlank() }
+            val saved = (old + imported.map { it.toString() }).distinct()
+            prefs.edit().putString("library_uris", saved.joinToString("\n")).apply()
+
+            Toast.makeText(
+                this@MainActivity,
+                "${imported.size} arquivo(s) copiado(s) para Music/SYNEX-MUSIC.",
+                Toast.LENGTH_LONG
+            ).show()
+
+            val f = future ?: return@launch
+            f.addListener({
+                runCatching { f.get() }.onSuccess { controller ->
+                    imported.forEach { uri ->
+                        val exists = (0 until controller.mediaItemCount).any {
+                            controller.getMediaItemAt(it).localConfiguration?.uri == uri
+                        }
+                        if (!exists) controller.addMediaItem(toItem(this@MainActivity, uri))
+                    }
+                    if (controller.mediaItemCount > 0) controller.prepare()
+                }
+            }, { command -> android.os.Handler(android.os.Looper.getMainLooper()).post(command) })
+        }
     }
 
     private fun receiveSharedFiles(incoming: Intent?) {
@@ -175,7 +278,12 @@ private fun toItem(context: Context, uri: Uri): MediaItem {
     } finally {
         runCatching { retriever.release() }
     }
-    val fileName = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.substringAfterLast(':')?.replace('_', ' ')
+    val fileName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0) cursor.getString(index)?.substringBeforeLast('.')?.replace('_', ' ') else null
+        } else null
+    } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.substringAfterLast(':')?.replace('_', ' ')
     val metadata = MediaMetadata.Builder()
         .setTitle(title?.takeIf { it.isNotBlank() } ?: fileName?.takeIf { it.isNotBlank() } ?: "Música")
         .setArtist(artist?.takeIf { it.isNotBlank() } ?: "Artista desconhecido")
