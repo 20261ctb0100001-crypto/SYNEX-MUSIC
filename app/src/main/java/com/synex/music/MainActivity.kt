@@ -302,10 +302,9 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
     val prefs = remember { context.getSharedPreferences("synex_music", android.content.Context.MODE_PRIVATE) }
     var player by remember { mutableStateOf<MediaController?>(null) }
     val songs = remember { mutableStateListOf<MediaItem>() }
-    var page by remember { mutableStateOf(Page.HOME) }
+    var showPlayer by remember { mutableStateOf(false) }
     var showImportOptions by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf("") }
-    var songTitle by remember { mutableStateOf("Escolha suas músicas") }
+    var songTitle by remember { mutableStateOf("Suas músicas") }
     var currentItem by remember { mutableStateOf<MediaItem?>(null) }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableFloatStateOf(0f) }
@@ -317,129 +316,142 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
     LaunchedEffect(future) {
         future?.let { f ->
             f.addListener({
-                runCatching { f.get() }.onSuccess { c ->
-                    player = c
-                    if (c.mediaItemCount == 0) {
-                        val restored = prefs.getString("library_uris", "").orEmpty().split("\n").filter { it.isNotBlank() }.mapNotNull { raw ->
-                            runCatching { val uri = Uri.parse(raw); context.contentResolver.openFileDescriptor(uri, "r")?.close(); toItem(context, uri) }.getOrNull()
-                        }
-                        if (restored.isNotEmpty()) c.setMediaItems(restored)
+                runCatching { f.get() }.onSuccess { controller ->
+                    player = controller
+                    if (controller.mediaItemCount == 0) {
+                        val restored = prefs.getString("library_uris", "").orEmpty()
+                            .split("\n").filter { it.isNotBlank() }
+                            .mapNotNull { raw ->
+                                runCatching {
+                                    val uri = Uri.parse(raw)
+                                    context.contentResolver.openFileDescriptor(uri, "r")?.close()
+                                    toItem(context, uri)
+                                }.getOrNull()
+                            }
+                        if (restored.isNotEmpty()) controller.setMediaItems(restored)
                     }
-                    if (c.mediaItemCount > 0) c.prepare()
+                    if (controller.mediaItemCount > 0) controller.prepare()
                     songs.clear()
-                    for (i in 0 until c.mediaItemCount) songs.add(c.getMediaItemAt(i))
-                    songTitle = c.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas"
-                    currentItem = c.currentMediaItem
-                    playing = c.isPlaying
-                    c.addListener(object : Player.Listener {
+                    for (i in 0 until controller.mediaItemCount) songs.add(controller.getMediaItemAt(i))
+                    currentItem = controller.currentMediaItem
+                    songTitle = currentItem?.mediaMetadata?.title?.toString() ?: "Suas músicas"
+                    playing = controller.isPlaying
+                    controller.addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { songTitle = mediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas"; currentItem = mediaItem }
+                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                            songTitle = mediaItem?.mediaMetadata?.title?.toString() ?: "Suas músicas"
+                            currentItem = mediaItem
+                        }
                         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
                             songs.clear()
-                            for (i in 0 until c.mediaItemCount) songs.add(c.getMediaItemAt(i))
+                            for (i in 0 until controller.mediaItemCount) songs.add(controller.getMediaItemAt(i))
                         }
                     })
                 }
             }, { command -> android.os.Handler(android.os.Looper.getMainLooper()).post(command) })
         }
     }
+
     LaunchedEffect(player) {
         while (true) {
-            player?.let { c ->
-                position = c.currentPosition.coerceAtLeast(0L).toFloat()
-                duration = c.duration.takeIf { it > 0L }?.toFloat() ?: 0f
-                playing = c.isPlaying
-                songTitle = c.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Escolha suas músicas"
-                currentItem = c.currentMediaItem
+            player?.let { controller ->
+                position = controller.currentPosition.coerceAtLeast(0L).toFloat()
+                duration = controller.duration.takeIf { it > 0L }?.toFloat() ?: 0f
+                playing = controller.isPlaying
+                songTitle = controller.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Suas músicas"
+                currentItem = controller.currentMediaItem
             }
             delay(500)
         }
     }
-    val filtered = songs.filter { it.mediaMetadata.title?.toString().orEmpty().contains(search, true) }
+
     MaterialTheme(colorScheme = darkColorScheme(primary = purple, secondary = Color(0xFFBDBDBD), background = bg, surface = panel)) {
         Surface(Modifier.fillMaxSize(), color = bg) {
-            Column {
-                Box(Modifier.weight(1f)) {
-                    when (page) {
-                        Page.HOME -> Home(songs.size, { showImportOptions = true }, { page = Page.PLAYER; player?.play() }, { page = Page.LIBRARY }, { page = Page.PLAYLISTS })
-                        Page.SEARCH -> Column(Modifier.fillMaxSize().padding(18.dp)) {
-                            Text("Buscar", fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Músicas, artistas e álbuns") }, leadingIcon = { Icon(Icons.Default.Search, null) })
-                            Spacer(Modifier.height(12.dp))
-                            SongList(filtered, favorites, { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
+            Column(Modifier.fillMaxSize()) {
+                if (showPlayer) {
+                    FullPlayer(
+                        currentItem, songTitle, playing, position, duration, shuffle, repeat,
+                        { showPlayer = false },
+                        { player?.let { if (it.isPlaying) it.pause() else it.play() } },
+                        { player?.seekToPreviousMediaItem() },
+                        { player?.seekToNextMediaItem() },
+                        { shuffle = !shuffle; player?.shuffleModeEnabled = shuffle },
+                        { repeat = !repeat; player?.repeatMode = if (repeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF },
+                        { player?.seekTo(it.toLong()) }
+                    )
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 18.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("SYNEX MUSIC", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("${songs.size} músicas", color = muted, fontSize = 13.sp)
                         }
-                        Page.LIBRARY -> Column(Modifier.fillMaxSize().padding(18.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Biblioteca", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.weight(1f))
-                                IconButton(onClick = { showImportOptions = true }) { Icon(Icons.Default.Add, "Importar", tint = purple) }
+                        IconButton(onClick = { showImportOptions = true }) {
+                            Icon(Icons.Default.Add, contentDescription = "Adicionar músicas", tint = Color.White)
+                        }
+                    }
+                    if (songs.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.MusicNote, null, tint = muted, modifier = Modifier.size(54.dp))
+                                Spacer(Modifier.height(12.dp))
+                                Text("Nenhuma música ainda", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("Toque no + para adicionar suas músicas", color = muted, fontSize = 13.sp)
                             }
-                            Text("${songs.size} músicas", color = muted)
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AssistChip(onClick = { showImportOptions = true }, label = { Text("Adicionar músicas") })
-                                AssistChip(onClick = { page = Page.PLAYLISTS }, label = { Text("Playlists") })
+                        }
+                    } else {
+                        SongList(
+                            songs, favorites,
+                            { uri ->
+                                favorites = flipFavorite(uri, favorites)
+                                prefs.edit().putStringSet("favorite_uris", favorites).apply()
                             }
-                            SongList(songs, favorites, { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
+                        ) { song ->
+                            playSong(song, songs, player) { showPlayer = true }
                         }
-                        Page.PLAYLISTS -> Column(Modifier.fillMaxSize().padding(18.dp)) {
-                            Text("Playlists", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(16.dp))
-                            Playlist("Minhas Favoritas", "${favorites.size} músicas") { page = Page.LIBRARY }
-                            Playlist("Mix MusicasOff", "${songs.size} músicas") { page = Page.LIBRARY }
-                            Playlist("Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
-                            Playlist("Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
+                    }
+                    if (songs.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(14.dp)).background(panel)
+                                .clickable { showPlayer = true }.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Artwork(currentItem, Modifier.size(44.dp))
+                            Text(songTitle, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) {
+                                Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = "Reproduzir ou pausar")
+                            }
                         }
-                        Page.PLAYER -> FullPlayer(currentItem, songTitle, playing, position, duration, shuffle, repeat,
-                            { page = Page.HOME }, { player?.let { if (it.isPlaying) it.pause() else it.play() } },
-                            { player?.seekToPreviousMediaItem() }, { player?.seekToNextMediaItem() },
-                            { shuffle = !shuffle; player?.shuffleModeEnabled = shuffle },
-                            { repeat = !repeat; player?.repeatMode = if (repeat) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF },
-                            { player?.seekTo(it.toLong()) })
                     }
                 }
-                if (page != Page.PLAYER && songs.isNotEmpty()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(panel).clickable { page = Page.PLAYER }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Artwork(currentItem, Modifier.size(42.dp))
-                        Text(songTitle, Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null) }
-                    }
+
+                if (showImportOptions) {
+                    AlertDialog(
+                        onDismissRequest = { showImportOptions = false },
+                        title = { Text("Adicionar músicas") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("As músicas serão copiadas para a pasta Music/SYNEX-MUSIC.")
+                                Text("Você pode selecionar arquivos ou importar uma pasta inteira.")
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showImportOptions = false; import() }) {
+                                Text("Selecionar músicas")
+                            }
+                        },
+                        dismissButton = {
+                            Row {
+                                TextButton(onClick = { showImportOptions = false; importFolder() }) { Text("Importar pasta") }
+                                TextButton(onClick = { showImportOptions = false }) { Text("Fechar") }
+                            }
+                        },
+                        containerColor = panel
+                    )
                 }
-                NavigationBar(containerColor = Color(0xFF202020)) {
-                    listOf(Triple(Page.HOME, "Início", Icons.Default.Home), Triple(Page.SEARCH, "Buscar", Icons.Default.Search), Triple(Page.LIBRARY, "Biblioteca", Icons.Default.LibraryMusic), Triple(Page.PLAYLISTS, "Playlists", Icons.Default.QueueMusic)).forEach { (p, label, icon) ->
-                        NavigationBarItem(selected = page == p, onClick = { page = p }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = 10.sp) })
-                    }
-                }
-            }
-            if (showImportOptions) {
-                AlertDialog(
-                    onDismissRequest = { showImportOptions = false },
-                    title = { Text("Adicionar músicas") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Escolha como deseja importar suas músicas.")
-                            Text("• Compartilhamento: em outro app, toque em Compartilhar e escolha MusicasOff.")
-                            Text("• Bluetooth: receba e salve os arquivos no celular; depois selecione a pasta recebida.")
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            showImportOptions = false
-                            import()
-                        }) { Text("Selecionar várias") }
-                    },
-                    dismissButton = {
-                        Row {
-                            TextButton(onClick = {
-                                showImportOptions = false
-                                importFolder()
-                            }) { Text("Importar pasta") }
-                            TextButton(onClick = { showImportOptions = false }) { Text("Fechar") }
-                        }
-                    },
-                    containerColor = panel
-                )
             }
         }
     }
