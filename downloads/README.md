@@ -4,13 +4,14 @@ Site estático em `downloads/`, publicado pelo workflow `.github/workflows/deplo
 
 ## Catálogo compartilhado
 
-1. Hospede apenas arquivos de áudio que você tem autorização para disponibilizar, em um endereço HTTPS direto.
-2. No site, use **Área do administrador** para cadastrar título, artista, URL do áudio e capa.
-3. Clique em **Exportar catalog.json**.
-4. Substitua `downloads/catalog.json` pelo arquivo exportado e envie o commit ao GitHub.
-5. Depois do deploy, os visitantes verão o catálogo atualizado.
+1. Use somente arquivos de áudio que você criou, que sejam de domínio público ou que você tenha autorização para compartilhar.
+2. No repositório, crie `downloads/audio/` e envie os arquivos MP3/M4A/OGG/WAV/AAC por **Add file → Upload files**.
+3. No site, abra **Área do administrador** e cadastre o título, artista e o caminho relativo, por exemplo `./audio/minha-musica.mp3`.
+4. Clique em **Exportar catalog.json**.
+5. No GitHub, substitua `downloads/catalog.json` pelo arquivo exportado e faça commit.
+6. Aguarde o workflow do Pages terminar; depois todos os visitantes verão a lista e poderão acessar os arquivos.
 
-O formulário de administração guarda rascunhos somente no navegador atual. A publicação do `catalog.json` é o que compartilha a lista com os visitantes. Os arquivos de áudio ficam hospedados no endereço HTTPS informado, não no GitHub.
+O formulário guarda rascunhos somente no navegador atual. O arquivo `catalog.json` precisa ser publicado no GitHub para compartilhar a lista. O áudio também precisa ser enviado para `downloads/audio/` ou estar hospedado em uma URL HTTPS direta. Para manter o repositório leve, prefira arquivos pequenos; GitHub não é um serviço de streaming.
 
 ## Publicação
 
