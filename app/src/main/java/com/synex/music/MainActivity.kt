@@ -369,18 +369,14 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                             Spacer(Modifier.height(12.dp))
                             SongList(filtered, favorites, { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
                         }
-                        Page.LIBRARY -> Column(Modifier.fillMaxSize().padding(18.dp)) {
+                        Page.LIBRARY -> Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Biblioteca", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                                Text("Biblioteca", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = { showImportOptions = true }) { Icon(Icons.Default.Add, "Importar", tint = purple) }
                             }
                             Text("${songs.size} músicas", color = muted)
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AssistChip(onClick = { showImportOptions = true }, label = { Text("Adicionar músicas") })
-                                AssistChip(onClick = { page = Page.PLAYLISTS }, label = { Text("Playlists") })
-                            }
+                            Spacer(Modifier.height(4.dp))
                             SongList(songs, favorites, { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
                         }
                         Page.PLAYLISTS -> Column(Modifier.fillMaxSize().padding(18.dp)) {
