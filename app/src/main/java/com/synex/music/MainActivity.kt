@@ -459,35 +459,39 @@ private fun Brand() {
 }
 @Composable
 private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -> Unit, playlists: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 18.dp, bottom = 18.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Brand(); Spacer(Modifier.weight(1f))
-                IconButton(onClick = library) { Icon(Icons.Default.Search, "Buscar") }
-                IconButton(onClick = playlists) { Icon(Icons.Default.Settings, "Playlists") }
+    Column(
+        Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Minhas músicas", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = library) {
+                Icon(Icons.Default.Search, contentDescription = "Buscar músicas")
             }
-            Spacer(Modifier.height(24.dp))
-            Text("Boa noite!", fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Sua trilha sonora, sempre com você.", color = muted, fontSize = 15.sp)
-            Spacer(Modifier.height(20.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(elevated).padding(20.dp)) {
-                Text("SUA MÚSICA. OFFLINE.", color = Color(0xFFBDBDBD), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                Text("Tudo o que você gosta,\nno seu próprio ritmo.", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = play, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5E5E5), contentColor = Color(0xFF171717))) { Icon(Icons.Default.PlayArrow, null); Text("  Reproduzir agora") }
-                Text("$count músicas na biblioteca", color = muted, fontSize = 12.sp)
+        }
+        Text("$count músicas", color = muted, fontSize = 14.sp)
+        OutlinedButton(
+            onClick = import,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null)
+            Text("  Adicionar músicas")
+        }
+        if (count > 0) {
+            Button(
+                onClick = play,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFE5E5E5),
+                    contentColor = Color(0xFF171717)
+                )
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                Text("  Reproduzir")
             }
-            Spacer(Modifier.height(24.dp))
-            Text("Suas playlists", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomeCover("MATUÊ", "Minhas\nFavoritas", Color(0xFF7B2CBF), Color(0xFFE85D75), playlists)
-                HomeCover("JOKER", "Mix\nMusicasOff", Color(0xFF174D3B), Color(0xFF8A2BE2), playlists)
-                HomeCover("MC LIVINHO", "Para\nRelaxar", Color(0xFF005F73), Color(0xFFEE9B00), playlists)
-            }
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = import, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Text("  Adicionar músicas do celular") }
+        } else {
+            Text("Suas músicas aparecerão aqui.", color = muted)
         }
     }
 }
