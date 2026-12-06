@@ -407,6 +407,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                     }
                 }
 
+            }
             if (showImportOptions) {
                 AlertDialog(
                     onDismissRequest = { showImportOptions = false },
