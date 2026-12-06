@@ -4,11 +4,37 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Fundo preto com cantos arredondados -->
     <path
-        android:fillColor="#242424"
+        android:fillColor="#050505"
         android:pathData="M18,0h72c9.94,0 18,8.06 18,18v72c0,9.94 -8.06,18 -18,18h-72c-9.94,0 -18,-8.06 -18,-18v-72c0,-9.94 8.06,-18 18,-18z" />
+
+    <!-- Halo circular -->
     <path
-        android:fillColor="#F5F5F5"
-        android:pathData="M84,18v49.5c0,10.77 -8.73,19.5 -19.5,19.5S45,78.27 45,67.5 53.73,48 64.5,48c2.45,0 4.78,0.46 6.93,1.28V31.5L39,38.7v40.8C39,90.27 30.27,99 19.5,99S0,90.27 0,79.5 8.73,60 19.5,60c2.45,0 4.78,0.46 6.93,1.28V24.3L84,18z"
-        android:fillType="evenOdd" />
+        android:fillColor="#00000000"
+        android:strokeColor="#777777"
+        android:strokeWidth="1.5"
+        android:pathData="M54,10 A44,44 0,1 1,53.9 10" />
+
+    <!-- Órbita inclinada -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M10,66 C25,18 80,16 98,43 C111,63 74,91 34,88 C13,86 3,77 10,66" />
+
+    <!-- Nota musical cromada em branco -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,24 L67,65.5 C67,73.5 60.8,80 53,80 C46.8,80 42,76 42,70.5 C42,64.8 47.2,60.5 53.5,60.5 C56.1,60.5 58.4,61.2 60.2,62.4 L60.2,33.2 L37,38.5 L37,77 C37,84.2 31.3,90 24.2,90 C18.3,90 14,86.2 14,80.8 C14,75.3 19,71 25,71 C27.2,71 29.2,71.5 30.8,72.5 L30.8,32.8 Z" />
+
+    <!-- Pequenos brilhos -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,19 L19.5,23 L23,24.5 L19.5,26 L18,30 L16.5,26 L13,24.5 L16.5,23 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M88,76 L89.2,79.2 L92,80.5 L89.2,81.8 L88,85 L86.8,81.8 L84,80.5 L86.8,79.2 Z" />
 </vector>
