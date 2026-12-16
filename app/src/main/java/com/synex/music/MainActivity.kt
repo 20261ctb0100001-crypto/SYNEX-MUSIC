@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.lifecycleScope
 
 private val bg = Color(0xFF171717)
-private val purple = Color(0xFF9B5CFF)
+private val purple = Color(0xFFE0E0E0)
 private val muted = Color(0xFF969696)
 private val panel = Color(0xFF242424)
 private val elevated = Color(0xFF303030)
@@ -412,7 +412,7 @@ private fun PlayMusicApp(future: ListenableFuture<MediaController>?, import: () 
                         IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null) }
                     }
                 } 
-                NavigationBar(containerColor = Color(0xFF101018), contentColor = Color.White) {
+                NavigationBar(containerColor = Color(0xFF000000), contentColor = Color.White) {
                     NavigationBarItem(selected = page == Page.HOME, onClick = { page = Page.HOME }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início") })
                     NavigationBarItem(selected = page == Page.SEARCH, onClick = { page = Page.SEARCH }, icon = { Icon(Icons.Default.Search, null) }, label = { Text("Buscar") })
                     NavigationBarItem(selected = page == Page.FAVORITES, onClick = { page = Page.FAVORITES }, icon = { Icon(Icons.Default.Favorite, null) }, label = { Text("Curtidas") })
@@ -490,27 +490,27 @@ private fun Home(
                     Text("BEM-VINDO AO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Play Music", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
                 }
-                Surface(shape = CircleShape, color = Color(0xFF292039), modifier = Modifier.size(44.dp).clickable(onClick = library)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, "Sua biblioteca", tint = Color(0xFFD7BFFF)) }
+                Surface(shape = CircleShape, color = Color(0xFF202020), modifier = Modifier.size(44.dp).clickable(onClick = library)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, "Sua biblioteca", tint = Color(0xFFE0E0E0)) }
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF282431))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF181818))
                 .clickable(onClick = search).padding(horizontal = 15.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Search, null, tint = Color(0xFFD0B8FF))
+                Icon(Icons.Default.Search, null, tint = Color(0xFFE0E0E0))
                 Spacer(Modifier.width(10.dp))
                 Text("O que você quer ouvir?", color = muted, fontSize = 14.sp)
             }
         }
         item {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF702BD1), Color(0xFF30205E), Color(0xFF152B52)))).padding(20.dp)) {
+                .background(Brush.linearGradient(listOf(Color(0xFF111111), Color(0xFF050505), Color(0xFF000000)))).padding(20.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("SEU SOM, SUA VIBE", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text("Toda sua música\nem um só lugar.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, lineHeight = 29.sp)
                     Text("Importe seus arquivos e ouça offline.", color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
-                    Button(onClick = import, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF35145D)), shape = RoundedCornerShape(50)) {
+                    Button(onClick = import, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF000000)), shape = RoundedCornerShape(50)) {
                         Icon(Icons.Default.Add, null); Text("  Adicionar músicas", fontWeight = FontWeight.Bold)
                     }
                 }
@@ -524,19 +524,19 @@ private fun Home(
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeQuickCard("Minhas músicas", Icons.Default.MusicNote, Color(0xFF4A277A), Modifier.weight(1f), library)
-                HomeQuickCard("Curtidas", Icons.Default.Favorite, Color(0xFF66304F), Modifier.weight(1f), playlists)
+                HomeQuickCard("Minhas músicas", Icons.Default.MusicNote, Color(0xFF222222), Modifier.weight(1f), library)
+                HomeQuickCard("Curtidas", Icons.Default.Favorite, Color(0xFF222222), Modifier.weight(1f), playlists)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeQuickCard("Playlists", Icons.Default.QueueMusic, Color(0xFF293D70), Modifier.weight(1f), playlists)
-                HomeQuickCard("Tocar tudo", Icons.Default.PlayArrow, Color(0xFF49326D), Modifier.weight(1f), play)
+                HomeQuickCard("Playlists", Icons.Default.QueueMusic, Color(0xFF222222), Modifier.weight(1f), playlists)
+                HomeQuickCard("Tocar tudo", Icons.Default.PlayArrow, Color(0xFF222222), Modifier.weight(1f), play)
             }
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Tocadas recentemente", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = library) { Text("Ver tudo", color = Color(0xFFC5A6FF)) }
+                TextButton(onClick = library) { Text("Ver tudo", color = Color(0xFFCCCCCC)) }
             }
             if (songs.isEmpty()) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(panel).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -564,17 +564,27 @@ private fun Home(
             Text("Descubra sua biblioteca", fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                HomePlaylistCard("Suas favoritas", "Músicas curtidas", Icons.Default.Favorite, listOf(Color(0xFF813B75), Color(0xFF3B214E)), Modifier.weight(1f), playlists)
-                HomePlaylistCard("Sua coleção", "$count músicas", Icons.Default.LibraryMusic, listOf(Color(0xFF4D42A0), Color(0xFF202D59)), Modifier.weight(1f), library)
+                HomePlaylistCard("Suas favoritas", "Músicas curtidas", Icons.Default.Favorite, listOf(Color(0xFF242424), Color(0xFF101010)), Modifier.weight(1f), playlists)
+                HomePlaylistCard("Sua coleção", "$count músicas", Icons.Default.LibraryMusic, listOf(Color(0xFF242424), Color(0xFF101010)), Modifier.weight(1f), library)
             }
         }
     }
 }
+private fun matueCoverFor(title: String): Int = when (title) {
+    "Minhas músicas" -> R.drawable.matue_cover_1
+    "Curtidas" -> R.drawable.matue_cover_2
+    "Playlists" -> R.drawable.matue_cover_3
+    "Tocar tudo" -> R.drawable.matue_cover_4
+    "Suas favoritas" -> R.drawable.matue_cover_5
+    "Sua coleção" -> R.drawable.matue_cover_2
+    else -> R.drawable.matue_cover_1
+}
+
 @Composable
 private fun HomeQuickCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier, click: () -> Unit) {
-    Row(modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFF292431)).clickable(onClick = click).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFF202020)).clickable(onClick = click).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(
-            painter = painterResource(id = R.drawable.matue_cover),
+            painter = painterResource(id = matueCoverFor(title)),
             contentDescription = "Foto do Matuê",
             modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Crop
@@ -585,7 +595,7 @@ private fun HomeQuickCard(title: String, icon: androidx.compose.ui.graphics.vect
 }
 @Composable
 private fun HomePlaylistCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, colors: List<Color>, modifier: Modifier, click: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF24202D)).clickable(onClick = click)) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF171717)).clickable(onClick = click)) {
         Image(
             painter = painterResource(id = R.drawable.matue_cover),
             contentDescription = "Foto do Matuê",
@@ -600,7 +610,7 @@ private fun HomePlaylistCard(title: String, subtitle: String, icon: androidx.com
 }
 @Composable
 private fun HomeTile(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, click: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF25212F)).clickable(onClick = click).padding(14.dp)) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF171717)).clickable(onClick = click).padding(14.dp)) {
         Icon(icon, null, tint = purple, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(12.dp))
         Text(title, color = Color.White, fontWeight = FontWeight.Bold)
@@ -626,9 +636,9 @@ private fun HomeCover(artist: String, playlist: String, start: Color, end: Color
 private fun Playlist(name: String, subtitle: String, click: () -> Unit) {
     val (coverIcon, coverTint, coverBackground) = when (name) {
         "Minhas Favoritas" -> Triple(Icons.Default.Favorite, Color(0xFFFF91A8), Color(0xFF38252D))
-        "Mix Play Music" -> Triple(Icons.Default.GraphicEq, Color(0xFFC5A6FF), Color(0xFF30263F))
-        "Para Relaxar" -> Triple(Icons.Default.MusicNote, Color(0xFF8CCFE8), Color(0xFF233541))
-        else -> Triple(Icons.Default.QueueMusic, Color(0xFFFFC987), Color(0xFF3A3024))
+        "Mix Play Music" -> Triple(Icons.Default.GraphicEq, Color(0xFFC5A6FF), Color(0xFF222222))
+        "Para Relaxar" -> Triple(Icons.Default.MusicNote, Color(0xFF8CCFE8), Color(0xFF222222))
+        else -> Triple(Icons.Default.QueueMusic, Color(0xFFFFC987), Color(0xFF222222))
     }
     Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(15.dp)).background(coverBackground), contentAlignment = Alignment.Center) {
