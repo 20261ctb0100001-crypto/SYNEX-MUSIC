@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -572,9 +573,12 @@ private fun Home(
 @Composable
 private fun HomeQuickCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier, click: () -> Unit) {
     Row(modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFF292431)).clickable(onClick = click).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tint), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
-        }
+        Image(
+            painter = painterResource(id = R.drawable.matue_cover),
+            contentDescription = "Foto do Matuê",
+            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)),
+            contentScale = ContentScale.Crop
+        )
         Spacer(Modifier.width(8.dp))
         Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
@@ -582,9 +586,12 @@ private fun HomeQuickCard(title: String, icon: androidx.compose.ui.graphics.vect
 @Composable
 private fun HomePlaylistCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, colors: List<Color>, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF24202D)).clickable(onClick = click)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.12f).background(Brush.linearGradient(colors)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(54.dp))
-        }
+        Image(
+            painter = painterResource(id = R.drawable.matue_cover),
+            contentDescription = "Foto do Matuê",
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.12f),
+            contentScale = ContentScale.Crop
+        )
         Column(Modifier.padding(11.dp)) {
             Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
             Text(subtitle, color = muted, fontSize = 10.sp, maxLines = 1)
