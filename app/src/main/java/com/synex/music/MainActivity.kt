@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.lifecycleScope
 
 private val bg = Color(0xFF171717)
-private val purple = Color(0xFFBDBDBD)
+private val purple = Color(0xFF9B5CFF)
 private val muted = Color(0xFF969696)
 private val panel = Color(0xFF242424)
 private val elevated = Color(0xFF303030)
@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
                     MediaStore.MediaColumns.RELATIVE_PATH,
-                    if (isVideo) "Movies/SYNEX-MUSIC" else "Music/SYNEX-MUSIC"
+                    if (isVideo) "Movies/PLAY-MUSIC" else "Music/SYNEX-MUSIC"
                 )
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -294,7 +294,7 @@ private fun toItem(context: Context, uri: Uri): MediaItem {
         .build()
     return MediaItem.Builder().setUri(uri).setMediaMetadata(metadata).build()
 }
-private enum class Page { HOME, SEARCH, LIBRARY, PLAYLISTS, PLAYER }
+private enum class Page { HOME, SEARCH, LIBRARY, FAVORITES, PLAYLISTS, PLAYER }
 
 @Composable
 private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> Unit, importFolder: () -> Unit) {
@@ -379,11 +379,20 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                             Spacer(Modifier.height(4.dp))
                             SongList(songs, favorites, { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
                         }
+                        Page.FAVORITES -> Column(Modifier.fillMaxSize().padding(18.dp)) {
+                            Text("Curtidas", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                            Text("${favorites.size} músicas favoritas", color = muted)
+                            Spacer(Modifier.height(12.dp))
+                            SongList(songs.filter { it.localConfiguration?.uri?.toString() in favorites }, favorites,
+                                { uri -> favorites = flipFavorite(uri, favorites); prefs.edit().putStringSet("favorite_uris", favorites).apply() }) {
+                                song -> playSong(song, songs, player) { page = Page.PLAYER }
+                            }
+                        }
                         Page.PLAYLISTS -> Column(Modifier.fillMaxSize().padding(18.dp)) {
                             Text("Playlists", fontSize = 28.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(16.dp))
                             Playlist("Minhas Favoritas", "${favorites.size} músicas") { page = Page.LIBRARY }
-                            Playlist("Mix MusicasOff", "${songs.size} músicas") { page = Page.LIBRARY }
+                            Playlist("Mix Play Music", "${songs.size} músicas") { page = Page.LIBRARY }
                             Playlist("Para Relaxar", "Sua seleção pessoal") { page = Page.LIBRARY }
                             Playlist("Treino", "Sua seleção pessoal") { page = Page.LIBRARY }
                         }
@@ -401,8 +410,13 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                         Text(songTitle, Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton(onClick = { player?.let { if (it.isPlaying) it.pause() else it.play() } }) { Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, null) }
                     }
+                } 
+                NavigationBar(containerColor = Color(0xFF101018), contentColor = Color.White) {
+                    NavigationBarItem(selected = page == Page.HOME, onClick = { page = Page.HOME }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Início") })
+                    NavigationBarItem(selected = page == Page.SEARCH, onClick = { page = Page.SEARCH }, icon = { Icon(Icons.Default.Search, null) }, label = { Text("Buscar") })
+                    NavigationBarItem(selected = page == Page.FAVORITES, onClick = { page = Page.FAVORITES }, icon = { Icon(Icons.Default.Favorite, null) }, label = { Text("Curtidas") })
+                    NavigationBarItem(selected = page == Page.LIBRARY, onClick = { page = Page.LIBRARY }, icon = { Icon(Icons.Default.LibraryMusic, null) }, label = { Text("Biblioteca") })
                 }
-
             }
             if (showImportOptions) {
                 AlertDialog(
@@ -455,40 +469,61 @@ private fun Brand() {
 }
 @Composable
 private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -> Unit, playlists: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Minhas músicas", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = library) {
-                Icon(Icons.Default.Search, contentDescription = "Buscar músicas")
+            Column(Modifier.weight(1f)) {
+                Text("PLAY", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                Text("MUSIC", color = purple, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            }
+            IconButton(onClick = library) { Icon(Icons.Default.LibraryMusic, "Biblioteca", tint = Color.White) }
+        }
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(Color(0xFF5523A5), Color(0xFF172A55)))).padding(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("SUA MÚSICA.\nDO SEU JEITO.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, lineHeight = 29.sp)
+                Text("Sua biblioteca fica salva no aparelho.", color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
+                Button(onClick = import, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF25123F))) {
+                    Icon(Icons.Default.Add, null); Text("  Importar músicas")
+                }
             }
         }
-        Text("$count músicas", color = muted, fontSize = 14.sp)
-        OutlinedButton(
-            onClick = import,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Text("  Adicionar músicas")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Sua biblioteca", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("$count faixas", color = muted, fontSize = 12.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            listOf("Funk", "Trap", "Rap", "Pop", "Rock", "Sertanejo", "Eletrônica").forEach { genre ->
+                Surface(shape = RoundedCornerShape(50), color = Color(0xFF292238)) {
+                    Text(genre, color = Color(0xFFD8C5FF), modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp), fontSize = 12.sp)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HomeTile("Minhas músicas", "$count arquivos", Icons.Default.MusicNote, Modifier.weight(1f), library)
+            HomeTile("Playlists", "Organize seu som", Icons.Default.QueueMusic, Modifier.weight(1f), playlists)
         }
         if (count > 0) {
-            Button(
-                onClick = play,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFE5E5E5),
-                    contentColor = Color(0xFF171717)
-                )
-            ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                Text("  Reproduzir")
+            Button(onClick = play, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = purple, contentColor = Color.White)) {
+                Icon(Icons.Default.PlayArrow, null); Text("  Tocar minha biblioteca", fontWeight = FontWeight.Bold)
             }
         } else {
-            Text("Suas músicas aparecerão aqui.", color = muted)
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFF6D5A8C), modifier = Modifier.size(52.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Sua próxima música começa aqui", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Importe arquivos de áudio do celular.", color = muted, fontSize = 12.sp)
+                }
+            }
         }
+    }
+}
+@Composable
+private fun HomeTile(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, click: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF25212F)).clickable(onClick = click).padding(14.dp)) {
+        Icon(icon, null, tint = purple, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(12.dp))
+        Text(title, color = Color.White, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = muted, fontSize = 11.sp)
     }
 }
 @Composable
