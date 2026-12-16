@@ -1,18 +1,28 @@
-# SYNEX MUSIC
+# Play Music
 
-Player Android de música local, com reprodução offline.
+Aplicativo Android para organizar e reproduzir músicas que você já possui no celular.
 
-## Recursos da primeira versão
-- Importação de arquivos de áudio do aparelho.
-- Reprodução com Media3 / ExoPlayer.
-- Serviço de mídia separado da tela para reprodução em segundo plano.
-- Notificação e controles de mídia do Android fornecidos pela MediaSession.
-- Interface escura com identidade roxa SYNEX.
+## Recursos
+- Importar várias músicas ou uma pasta inteira do aparelho.
+- Copiar os arquivos para a pasta pública `Music/PLAY-MUSIC`, mantendo-os no dispositivo mesmo se o arquivo original for movido.
+- Reprodução local com AndroidX Media3 / ExoPlayer.
+- Reprodução em segundo plano com MediaSession e controles na notificação.
+- Leitura de título, artista, álbum e capa incorporados ao arquivo.
+- Busca na biblioteca.
+- Favoritos persistentes.
+- Navegação entre início, busca, curtidas e biblioteca.
+- Player com play/pause, anterior/próxima faixa, progresso, aleatório e repetição.
 
-## Gerar APK
-O workflow **Build SYNEX MUSIC APK** pode ser iniciado na aba **Actions**. Também executa automaticamente a cada push na branch `main`.
+## Privacidade e armazenamento
+O aplicativo não envia suas músicas para um servidor. Os arquivos importados são copiados para o armazenamento de mídia do próprio Android e a biblioteca é restaurada pelo aplicativo. Para manter suas músicas permanentemente, não exclua a pasta `Music/PLAY-MUSIC` do aparelho.
 
-O APK de depuração aparece como artefato da execução do workflow.
+## Gerar o APK
+1. Abra a aba **Actions** deste repositório.
+2. Selecione **Build Play Music APK**.
+3. Execute o workflow ou aguarde a execução automática após um push.
+4. Baixe o artefato `Play-Music-debug` da execução concluída.
 
-## Observação
-O app não oferece streaming nem exige conta para tocar arquivos locais. Esta é a primeira versão técnica; busca, favoritos, playlists, capas e restauração completa da biblioteca ainda precisam ser implementados.
+## Limitações desta versão
+- O app reproduz arquivos locais importados; não inclui catálogo comercial de streaming.
+- Playlists personalizadas e edição de metadados ainda serão ampliadas em versões futuras.
+- A instalação do APK de depuração é para testes; uma publicação oficial exige assinatura de release.
