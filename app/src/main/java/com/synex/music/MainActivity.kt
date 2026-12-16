@@ -576,7 +576,7 @@ private fun matueCoverFor(title: String): Int = when (title) {
     "Playlists" -> R.drawable.matue_cover_3
     "Tocar tudo" -> R.drawable.matue_cover_4
     "Suas favoritas" -> R.drawable.matue_cover_5
-    "Sua coleção" -> R.drawable.matue_cover_2
+    "Sua coleção" -> R.drawable.veigh_cover
     else -> R.drawable.matue_cover_1
 }
 
