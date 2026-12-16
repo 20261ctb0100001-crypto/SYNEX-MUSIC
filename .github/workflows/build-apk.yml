@@ -1,9 +1,12 @@
-name: Build Play Music APK
+name: Build and publish Play Music APK
 
 on:
   workflow_dispatch:
   push:
     branches: [ "main" ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -26,8 +29,17 @@ jobs:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Play-Music-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Play Music v1.0.0
+          make_latest: true
+          files: app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
