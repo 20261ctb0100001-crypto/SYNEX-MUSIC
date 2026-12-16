@@ -3,7 +3,7 @@
 Aplicativo Android para organizar e reproduzir músicas que você já possui no celular.
 
 ## Recursos
-- Ícone simples: fundo preto com símbolo musical branco centralizado.
+- Ícone totalmente preto, sem símbolo ou desenho.
 - Importar várias músicas ou uma pasta inteira do aparelho.
 - Copiar os arquivos para a pasta pública `Music/PLAY-MUSIC`, mantendo-os no dispositivo mesmo se o arquivo original for movido.
 - Reprodução local com AndroidX Media3 / ExoPlayer.
