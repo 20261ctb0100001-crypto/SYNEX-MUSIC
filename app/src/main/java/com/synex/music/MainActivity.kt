@@ -361,7 +361,7 @@ private fun PlayMusicApp(future: ListenableFuture<MediaController>?, import: () 
             Column {
                 Box(Modifier.weight(1f)) {
                     when (page) {
-                        Page.HOME -> Home(songs.size, { showImportOptions = true }, { page = Page.PLAYER; player?.play() }, { page = Page.LIBRARY }, { page = Page.PLAYLISTS })
+                        Page.HOME -> Home(songs, { showImportOptions = true }, { page = Page.PLAYER; player?.play() }, { page = Page.LIBRARY }, { page = Page.PLAYLISTS }, { page = Page.SEARCH }) { song -> playSong(song, songs, player) { page = Page.PLAYER } }
                         Page.SEARCH -> Column(Modifier.fillMaxSize().padding(18.dp)) {
                             Text("Buscar", fontSize = 29.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(12.dp))
@@ -468,52 +468,126 @@ private fun Brand() {
     }
 }
 @Composable
-private fun Home(count: Int, import: () -> Unit, play: () -> Unit, library: () -> Unit, playlists: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("PLAY", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                Text("MUSIC", color = purple, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-            }
-            IconButton(onClick = library) { Icon(Icons.Default.LibraryMusic, "Biblioteca", tint = Color.White) }
-        }
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(Color(0xFF5523A5), Color(0xFF172A55)))).padding(20.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("SUA MÚSICA.\nDO SEU JEITO.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, lineHeight = 29.sp)
-                Text("Sua biblioteca fica salva no aparelho.", color = Color.White.copy(alpha = .8f), fontSize = 13.sp)
-                Button(onClick = import, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF25123F))) {
-                    Icon(Icons.Default.Add, null); Text("  Importar músicas")
+private fun Home(
+    songs: List<MediaItem>,
+    import: () -> Unit,
+    play: () -> Unit,
+    library: () -> Unit,
+    playlists: () -> Unit,
+    search: () -> Unit,
+    selectSong: (MediaItem) -> Unit
+) {
+    val count = songs.size
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("BEM-VINDO AO", color = muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("Play Music", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                }
+                Surface(shape = CircleShape, color = Color(0xFF292039), modifier = Modifier.size(44.dp).clickable(onClick = library)) {
+                    Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, "Sua biblioteca", tint = Color(0xFFD7BFFF)) }
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sua biblioteca", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("$count faixas", color = muted, fontSize = 12.sp)
+        item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF282431))
+                .clickable(onClick = search).padding(horizontal = 15.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Search, null, tint = Color(0xFFD0B8FF))
+                Spacer(Modifier.width(10.dp))
+                Text("O que você quer ouvir?", color = muted, fontSize = 14.sp)
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            listOf("Funk", "Trap", "Rap", "Pop", "Rock", "Sertanejo", "Eletrônica").forEach { genre ->
-                Surface(shape = RoundedCornerShape(50), color = Color(0xFF292238)) {
-                    Text(genre, color = Color(0xFFD8C5FF), modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp), fontSize = 12.sp)
+        item {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF702BD1), Color(0xFF30205E), Color(0xFF152B52)))).padding(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("SEU SOM, SUA VIBE", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("Toda sua música\nem um só lugar.", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, lineHeight = 29.sp)
+                    Text("Importe seus arquivos e ouça offline.", color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
+                    Button(onClick = import, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF35145D)), shape = RoundedCornerShape(50)) {
+                        Icon(Icons.Default.Add, null); Text("  Adicionar músicas", fontWeight = FontWeight.Bold)
+                    }
+                }
+                Icon(Icons.Default.GraphicEq, null, tint = Color.White.copy(alpha = .16f), modifier = Modifier.align(Alignment.BottomEnd).size(92.dp))
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Acesso rápido", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("$count faixas", color = muted, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeQuickCard("Minhas músicas", Icons.Default.MusicNote, Color(0xFF4A277A), Modifier.weight(1f), library)
+                HomeQuickCard("Curtidas", Icons.Default.Favorite, Color(0xFF66304F), Modifier.weight(1f), playlists)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeQuickCard("Playlists", Icons.Default.QueueMusic, Color(0xFF293D70), Modifier.weight(1f), playlists)
+                HomeQuickCard("Tocar tudo", Icons.Default.PlayArrow, Color(0xFF49326D), Modifier.weight(1f), play)
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Tocadas recentemente", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = library) { Text("Ver tudo", color = Color(0xFFC5A6FF)) }
+            }
+            if (songs.isEmpty()) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(panel).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.LibraryMusic, null, tint = purple, modifier = Modifier.size(34.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Sua biblioteca está vazia", fontWeight = FontWeight.SemiBold)
+                        Text("Adicione músicas do seu celular para começar.", color = muted, fontSize = 11.sp)
+                    }
+                }
+            } else {
+                songs.take(5).forEachIndexed { index, song ->
+                    Row(Modifier.fillMaxWidth().clickable { selectSong(song) }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(song, Modifier.size(48.dp))
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(song.mediaMetadata.title?.toString() ?: ("Música " + (index + 1)), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.mediaMetadata.artist?.toString() ?: "Artista desconhecido", color = muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        Icon(Icons.Default.PlayCircle, null, tint = Color(0xFFC5A6FF), modifier = Modifier.size(27.dp))
+                    }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HomeTile("Minhas músicas", "$count arquivos", Icons.Default.MusicNote, Modifier.weight(1f), library)
-            HomeTile("Playlists", "Organize seu som", Icons.Default.QueueMusic, Modifier.weight(1f), playlists)
+        item {
+            Text("Descubra sua biblioteca", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HomePlaylistCard("Suas favoritas", "Músicas curtidas", Icons.Default.Favorite, listOf(Color(0xFF813B75), Color(0xFF3B214E)), Modifier.weight(1f), playlists)
+                HomePlaylistCard("Sua coleção", "$count músicas", Icons.Default.LibraryMusic, listOf(Color(0xFF4D42A0), Color(0xFF202D59)), Modifier.weight(1f), library)
+            }
         }
-        if (count > 0) {
-            Button(onClick = play, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = purple, contentColor = Color.White)) {
-                Icon(Icons.Default.PlayArrow, null); Text("  Tocar minha biblioteca", fontWeight = FontWeight.Bold)
-            }
-        } else {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.LibraryMusic, null, tint = Color(0xFF6D5A8C), modifier = Modifier.size(52.dp))
-                    Spacer(Modifier.height(8.dp))
-                    Text("Sua próxima música começa aqui", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text("Importe arquivos de áudio do celular.", color = muted, fontSize = 12.sp)
-                }
-            }
+    }
+}
+@Composable
+private fun HomeQuickCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier, click: () -> Unit) {
+    Row(modifier.clip(RoundedCornerShape(13.dp)).background(Color(0xFF292431)).clickable(onClick = click).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tint), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+@Composable
+private fun HomePlaylistCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, colors: List<Color>, modifier: Modifier, click: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF24202D)).clickable(onClick = click)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.12f).background(Brush.linearGradient(colors)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White.copy(alpha = .9f), modifier = Modifier.size(54.dp))
+        }
+        Column(Modifier.padding(11.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+            Text(subtitle, color = muted, fontSize = 10.sp, maxLines = 1)
         }
     }
 }
