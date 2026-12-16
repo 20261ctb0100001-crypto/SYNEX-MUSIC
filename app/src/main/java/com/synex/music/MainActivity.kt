@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
                     MediaStore.MediaColumns.RELATIVE_PATH,
-                    if (isVideo) "Movies/PLAY-MUSIC" else "Music/SYNEX-MUSIC"
+                    if (isVideo) "Movies/PLAY-MUSIC" else "Music/PLAY-MUSIC"
                 )
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -188,7 +188,7 @@ class MainActivity : ComponentActivity() {
 
             Toast.makeText(
                 this@MainActivity,
-                "${imported.size} arquivo(s) copiado(s) para Music/SYNEX-MUSIC.",
+                "${imported.size} arquivo(s) copiado(s) para Music/PLAY-MUSIC.",
                 Toast.LENGTH_LONG
             ).show()
 
@@ -241,7 +241,7 @@ class MainActivity : ComponentActivity() {
         future = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
         receiveSharedFiles(intent)
         setContent {
-            MusicOff(
+            PlayMusicApp(
                 future,
                 { picker.launch(arrayOf("audio/*", "video/mp4", "video/*")) },
                 { folderPicker.launch(null) }
@@ -297,7 +297,7 @@ private fun toItem(context: Context, uri: Uri): MediaItem {
 private enum class Page { HOME, SEARCH, LIBRARY, FAVORITES, PLAYLISTS, PLAYER }
 
 @Composable
-private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> Unit, importFolder: () -> Unit) {
+private fun PlayMusicApp(future: ListenableFuture<MediaController>?, import: () -> Unit, importFolder: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("synex_music", android.content.Context.MODE_PRIVATE) }
     var player by remember { mutableStateOf<MediaController?>(null) }
@@ -425,7 +425,7 @@ private fun MusicOff(future: ListenableFuture<MediaController>?, import: () -> U
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Escolha como deseja importar suas músicas.")
-                            Text("• Compartilhamento: em outro app, toque em Compartilhar e escolha MusicasOff.")
+                            Text("• Compartilhamento: em outro app, toque em Compartilhar e escolha Play Music.")
                             Text("• Bluetooth: receba e salve os arquivos no celular; depois selecione a pasta recebida.")
                         }
                     },
@@ -464,7 +464,7 @@ private fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.GraphicEq, null, tint = Color.White, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(6.dp))
-        Text("MusicasOff", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Play Music", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
     }
 }
 @Composable
@@ -545,7 +545,7 @@ private fun HomeCover(artist: String, playlist: String, start: Color, end: Color
 private fun Playlist(name: String, subtitle: String, click: () -> Unit) {
     val (coverIcon, coverTint, coverBackground) = when (name) {
         "Minhas Favoritas" -> Triple(Icons.Default.Favorite, Color(0xFFFF91A8), Color(0xFF38252D))
-        "Mix MusicasOff" -> Triple(Icons.Default.GraphicEq, Color(0xFFC5A6FF), Color(0xFF30263F))
+        "Mix Play Music" -> Triple(Icons.Default.GraphicEq, Color(0xFFC5A6FF), Color(0xFF30263F))
         "Para Relaxar" -> Triple(Icons.Default.MusicNote, Color(0xFF8CCFE8), Color(0xFF233541))
         else -> Triple(Icons.Default.QueueMusic, Color(0xFFFFC987), Color(0xFF3A3024))
     }
