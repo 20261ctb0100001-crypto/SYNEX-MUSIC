@@ -597,7 +597,7 @@ private fun HomeQuickCard(title: String, icon: androidx.compose.ui.graphics.vect
 private fun HomePlaylistCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, colors: List<Color>, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF171717)).clickable(onClick = click)) {
         Image(
-            painter = painterResource(id = R.drawable.matue_cover),
+            painter = painterResource(id = matueCoverFor(title)),
             contentDescription = "Foto do Matuê",
             modifier = Modifier.fillMaxWidth().aspectRatio(1.12f),
             contentScale = ContentScale.Crop
